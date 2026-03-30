@@ -1,97 +1,54 @@
-# AES-128 Decryption and ECDSA Digital Signature
+# Assignment 3 - Blockchain Basics
 
+## Part 1 - Wallet
 
+Installed MetaMask extension and created a new wallet. Generated a new Secret Recovery Phrase and saved it. Used ETH.Build sketch to see how Private Key, Public Key and Address are derived from the Mnemonic phrase.
 
----
-
-## Step 1 - Find the Correct Symmetric Key
-
-We were given three 128-bit keys in HEX format and the SHA-256 hash of the correct one. The goal was to figure out which key matches the hash.
-
-Keys to check:
-- `68544020247570407220244063724074`
-- `54684020247570407220244063724074`
-- `54684020247570407220244063727440`
-
-Target SHA-256 hash:
-```
-f28fe539655fd6f7275a09b7c3508a3f81573fc42827ce34ddf1ec8d5c2421c3
-```
-
-To do this, I used https://tools.keycdn.com/sha256-online-generator. I pasted each key one by one and compared the output hash with the target. The second key matched.
-
-Correct key:
-```
-54684020247570407220244063724074
-```
+**Account address:** 0x7f16D4219970f82556Ccb2B76635A0c0EaE600b8
 
 ---
 
-## Step 2 - Decrypt the AES-128-CBC Message
+## Part 2 - Chains
 
-With the correct key found, the next step was to decrypt the message.
+Used ETH.Build sketch to determine my target blockchain by pasting my address into the "YOUR ADDRESS" node. The "YOUR MAINNET" node returned "Polygon Mainnet" as my target network.
 
-Encrypted message (HEX):
-```
-876b4e970c3516f333bcf5f16d546a87aaeea5588ead29d213557efc1903997e
-```
+Found Polygon Amoy Testnet on chainlist.org, enabled the Testnets filter, and added it to MetaMask. Got test tokens from the Polygon faucet at faucet.polygon.technology.
 
-Initialization vector (HEX):
-```
-656e6372797074696f6e496e74566563
-```
-
-First, I used https://codebeautify.org/hex-string-converter to convert the key and IV from HEX to plain text so I could use them in the decryption tool.
-
-Then I went to http://aes.online-domain-tools.com/ and configured it as follows:
-- Mode: CBC
-- Key: the correct key from Step 1
-- IV: the initialization vector above
-- Input: the encrypted HEX message
-
-After decrypting, the result was:
-
-```
-Hello Blockchain!
-```
+**Incoming transaction on Amoy explorer:**
+https://amoy.polygonscan.com/tx/0x5fcfe7c4d708cfd4bec3e891e22fc30ded66239035d528d56ded10b685a27c57
 
 ---
 
-## Step 3 - Generate an Elliptic Curve Key Pair
+## Part 3 - Transactions
 
-For the signing part we need an asymmetric key pair. I used https://8gwifi.org/rsasignverifyfunctions.jsp which also supports EC keys.
+Added a second account to MetaMask. Copied both account addresses to a separate file. Uninstalled and reinstalled MetaMask, then restored both accounts using the saved Secret Recovery Phrase. After restoration, the address of Account 1 remained the same: 0x7f16D4219970f82556Ccb2B76635A0c0EaE600b8, which confirms the mnemonic works correctly.
 
-I selected the EC algorithm with the SECP256R1 (P-256) curve and generated a new key pair. The tool gave me a private key and a public key in PEM format.
+Transferred 0.0001 POL from Account 1 to Account 2. Reviewed the transaction details in MetaMask Activity tab and compared them with the Blockchain explorer data - the nonce, gas values, addresses and amount all matched.
 
-Public key:
-```
------BEGIN PUBLIC KEY-----
-MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEBeAPTEsZ/0V4MvSUpFq5LgdbKMvv
-GhQ5mDKL0q8jV6236ApfGMwZ+JoC5urTFNJ8+YaHyN9DFkR9Y+2EBT1u8w==
------END PUBLIC KEY-----
-```
+**Transaction on Amoy explorer:**
+https://amoy.polygonscan.com/tx/0x567ed5c8799cf9e656a6843e0de66ab6a4728a923cf3a712ebc301a90f4d7975
 
 ---
 
-## Step 4 - Create a Digital Signature
+## Part 4 - Gas
 
-Using the same tool (https://8gwifi.org/rsasignverifyfunctions.jsp), I signed the decrypted message from Step 2.
+Initiated a transfer from Account 1 to Account 2 and opened the gas customization options. Reviewed the Low, Market and Aggressive gas presets. Switched to Advanced mode and set the fees to very low values (close to zero). The transaction failed because the gas price was too low to be accepted by the network.
 
-I pasted the private key, selected ECDSA with SHA-256 as the algorithm, and entered `Hello Blockchain!` as the message to sign. The tool generated the following signature:
+After that, used the Retry option and set fees to Market price. The transaction went through successfully. Also tried the Aggressive fee option which resulted in faster confirmation.
 
-```
-3045022100a8b2eca6606778de1061e0f932413aede53021c7931227e1f2190add7
-0242d2702204eac58f6a85797f0ecd7f1e4f1755a2c12f1ad9851a1b25a82bbd2
-6d0aab9e41
-```
+**Polygon Mainnet Gas Tracker:**
+https://polygonscan.com/gastracker
 
 ---
 
-## Results Summary
+## Part 5 - Nonce
 
-| # | Item | Value |
-|---|------|-------|
-| 1 | Correct symmetric key | `54684020247570407220244063724074` |
-| 2 | Decrypted message | `Hello Blockchain!` |
-| 3 | EC public key | see Step 3 above |
-| 4 | Digital signature | see Step 4 above |
+Initiated a transfer from Account 1 to Account 2 with 0.00001 POL. Opened the advanced details on the Review step and manually increased the Nonce value by 1 (set it to 2 instead of 1). Sent the transaction - it got stuck in pending state as expected, because the network was waiting for the transaction with Nonce 1 to be confirmed first.
+
+Then sent a second transaction with the default Nonce value of 1 and a different amount (0.0002 POL). Once the second transaction was confirmed, the first one (with Nonce 2) was also confirmed automatically right after.
+
+**Transaction with Nonce 1 (sent second, confirmed first):**
+https://amoy.polygonscan.com/tx/0x73dff4c38679e0ecc7212df393f695e91e8582ec5b460392fa207b35fd62f0bd
+
+**Transaction with Nonce 2 (sent first, confirmed second):**
+https://amoy.polygonscan.com/tx/0x48d6b151a5ec62ca547f44401164d0fdc3e21c698c26376e9de5a0c5335872aa
