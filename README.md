@@ -4,10 +4,6 @@
 
 Implemented a Solidity multi-signature wallet from scratch. Owners and the confirmation threshold are set at deployment and immutable afterwards (no dynamic owner add/remove — it was optional in the task and keeps the surface smaller).
 
-## Stack
-
-- Hardhat 3, Solidity 0.8.28, Ethers.js 6
-
 ## Contract
 
 [hardhat-project/contracts/MultiSigWallet.sol](hardhat-project/contracts/MultiSigWallet.sol)
@@ -66,6 +62,27 @@ npx hardhat run test/MultiSigWallet.test.js
 $env:OWNER2="0x..."  # second Metamask account
 $env:OWNER3="0x..."  # third Metamask account
 npx hardhat run scripts/deployMultiSig.js --network sepolia
+```
+
+### Sepolia deployment
+
+- **MultiSigWallet:** `0x7C6756Da87a667136D57f51E28245d18397673d7` — https://sepolia.etherscan.io/address/0x7C6756Da87a667136D57f51E28245d18397673d7
+- **Configuration:** 2-of-3
+- **Owners:**
+  - `0x7f16D4219970f82556Ccb2B76635A0c0EaE600b8` (deployer)
+  - `0xDe3471d70575078d922981e7140D969BB7D7966f`
+  - `0xE1957Dbc6B49A162e1e7CbF4Cb5d8B05584dB450`
+
+Deployment log:
+
+```
+Deployer / owner1: 0x7f16D4219970f82556Ccb2B76635A0c0EaE600b8
+Owner2          : 0xDe3471d70575078d922981e7140D969BB7D7966f
+Owner3          : 0xE1957Dbc6B49A162e1e7CbF4Cb5d8B05584dB450
+Required        : 2 of 3
+
+MultiSigWallet deployed to: 0x7C6756Da87a667136D57f51E28245d18397673d7
+On-chain required: 2
 ```
 
 ## Security considerations
