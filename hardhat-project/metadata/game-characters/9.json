@@ -1,0 +1,11 @@
+{
+  "name": "Pink Rogue",
+  "description": "A swift rogue striking from the shadows with light blades.",
+  "image": "ipfs://bafyREPLACEME/game-characters/9.png",
+  "attributes": [
+    { "trait_type": "Color", "value": "Pink" },
+    { "trait_type": "Speed", "value": 85 },
+    { "trait_type": "Strength", "value": 55 },
+    { "trait_type": "Rarity", "value": "Common" }
+  ]
+}

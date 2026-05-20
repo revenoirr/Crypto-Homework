@@ -1,0 +1,11 @@
+{
+  "name": "Blue Mage",
+  "description": "A water mage with strong defensive magic and steady pace.",
+  "image": "ipfs://bafyREPLACEME/game-characters/2.png",
+  "attributes": [
+    { "trait_type": "Color", "value": "Blue" },
+    { "trait_type": "Speed", "value": 60 },
+    { "trait_type": "Strength", "value": 70 },
+    { "trait_type": "Rarity", "value": "Rare" }
+  ]
+}

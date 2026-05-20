@@ -1,104 +1,172 @@
-# Assignment 8 — MultiSig Wallet
+# Assignment 9 — Soulbound ERC-721 Visit Card + ERC-1155 Game Characters
 
-## What I did
+Two independent NFT contracts demonstrating the difference between unique soulbound identity tokens (ERC-721) and a multi-asset game collection (ERC-1155).
 
-Implemented a Solidity multi-signature wallet from scratch. Owners and the confirmation threshold are set at deployment and immutable afterwards (no dynamic owner add/remove — it was optional in the task and keeps the surface smaller).
+## Stack
 
-## Contract
+- Hardhat 3, Solidity 0.8.28, OpenZeppelin Contracts 5.6.1, Ethers.js 6
 
-[hardhat-project/contracts/MultiSigWallet.sol](hardhat-project/contracts/MultiSigWallet.sol)
+## Contracts
 
-### Design
+### 1. `SoulboundVisitCardERC721`
 
-| Item | Choice |
-|---|---|
-| Owners | Fixed list passed in constructor; deduplicated; no zero address |
-| Threshold | Set at construction, must satisfy `0 < required <= owners.length` |
-| Tx lifecycle | `submit` → `confirm` (× N) → `execute` (or `revoke` before exec) |
-| Submitter auto-confirms | Yes — saves one tx for the proposer |
-| Tx storage | `Transaction[] transactions` + `mapping(txId => mapping(owner => bool))` for confirmations |
-| Reentrancy / order | Checks-Effects-Interactions: `executed = true` is set before the external `call` |
-| ETH handling | `receive() payable` → emits `Deposit`; outgoing transfers via low-level `call` so they work for EOAs and contracts |
-| Errors | Custom errors (`NotOwner`, `TxDoesNotExist`, `AlreadyExecuted`, …) — gas-cheap and explicit |
-| Events | `Deposit`, `Submit`, `Confirm`, `Revoke`, `Execute` |
+[hardhat-project/contracts/SoulboundVisitCardERC721.sol](hardhat-project/contracts/SoulboundVisitCardERC721.sol)
 
-### Key functions
+- Inherits `ERC721Burnable` (OZ v5) + `Ownable`
+- **Soulbound:** overrides `_update` to revert when both `from` and `to` are non-zero — only mint (`from == 0`) and burn (`to == 0`) are allowed
+- **Approvals disabled:** `approve` and `setApprovalForAll` always revert with `SoulboundCannotApprove`
+- **One card per wallet:** `mapping(address => bool) hasCard` blocks duplicate issuance; freed on burn so the same wallet can be re-issued
+- **On-chain metadata:** `StudentInfo { studentName, studentID, course, year }` stored per `tokenId`
+- **Off-chain JSON via `tokenURI`:** `baseURI + tokenId + ".json"`, baseURI updatable by owner
+- **Custom errors** for gas efficiency
 
-- `constructor(address[] _owners, uint256 _required)`
-- `receive() external payable`
-- `submitTransaction(address to, uint256 value, bytes calldata data) → uint256 txId`
-- `confirmTransaction(uint256 txId)`
-- `revokeConfirmation(uint256 txId)`
-- `executeTransaction(uint256 txId)` — reverts with `NotEnoughConfirmations` if `confirmations < required`
-- View helpers: `getOwners()`, `transactionCount()`, `getTransaction(uint256)`, `isOwner(address)`, `confirmed(uint256, address)`
+Key functions:
+```solidity
+function mintCard(address to, string studentName, uint256 studentID, string course, uint256 year) external onlyOwner
+function setBaseURI(string baseURI_) external onlyOwner
+function tokenURI(uint256 tokenId) public view returns (string)
+function burn(uint256 tokenId) public  // inherited from ERC721Burnable
+```
+
+### 2. `GameCharacterCollectionERC1155`
+
+[hardhat-project/contracts/GameCharacterCollectionERC1155.sol](hardhat-project/contracts/GameCharacterCollectionERC1155.sol)
+
+- Inherits OZ `ERC1155` + `Ownable`
+- **10 fixed token IDs** (1–10), each with on-chain attributes (`color`, `speed`, `strength`, `rarity`)
+- **Batch operations:** `mintBatch` and inherited `safeBatchTransferFrom` — efficient for game collections
+- **Per-id URI:** overrides `uri(id)` to return `baseURI + id + ".json"` (decimal id matches the JSON files in `metadata/game-characters/`)
+- **No soulbound restrictions** — normal `safeTransferFrom`, `setApprovalForAll`, `isApprovedForAll`
+
+Key functions:
+```solidity
+function mint(address to, uint256 id, uint256 amount) external onlyOwner
+function mintBatch(address to, uint256[] ids, uint256[] amounts) external onlyOwner
+function uri(uint256 id) public view returns (string)
+function getCharacter(uint256 id) external view returns (Character)
+function setBaseURI(string baseURI_) external onlyOwner
+```
+
+| ID | Color | Speed | Strength | Rarity |
+|---|---|---|---|---|
+| 1 | Red    | 80  | 50  | Rare |
+| 2 | Blue   | 60  | 70  | Rare |
+| 3 | Green  | 90  | 40  | Common |
+| 4 | Yellow | 70  | 60  | Common |
+| 5 | Purple | 50  | 90  | Epic |
+| 6 | Black  | 95  | 95  | Legendary |
+| 7 | White  | 75  | 75  | Epic |
+| 8 | Orange | 65  | 80  | Rare |
+| 9 | Pink   | 85  | 55  | Common |
+| 10 | Gold  | 100 | 100 | Legendary |
+
+## Metadata
+
+Off-chain JSON files compatible with OpenSea / standard NFT marketplaces:
+
+- ERC-721: [hardhat-project/metadata/visit-card/0.json](hardhat-project/metadata/visit-card/0.json)
+- ERC-1155: [hardhat-project/metadata/game-characters/](hardhat-project/metadata/game-characters/) — `1.json` … `10.json`
+
+Each file follows the standard schema:
+```json
+{
+  "name": "...",
+  "description": "...",
+  "image": "ipfs://CID/file.png",
+  "attributes": [
+    { "trait_type": "...", "value": "..." }
+  ]
+}
+```
+
+**Workflow:** upload the `metadata/` folder (with images) to IPFS (e.g., via Pinata or web3.storage), then call `setBaseURI("ipfs://<CID>/visit-card/")` / `setBaseURI("ipfs://<CID>/game-characters/")` on each contract to point at the real CID. The contracts ship with `ipfs://bafyREPLACEME/...` placeholders.
 
 ## Tests
 
-[hardhat-project/test/MultiSigWallet.test.js](hardhat-project/test/MultiSigWallet.test.js) — 8 cases covering:
+Both contracts have full unit-test coverage:
 
-1. Correct deployment with owners and threshold
-2. Constructor reverts on empty owners, zero/over-large threshold, duplicate owners, zero address
-3. ETH deposit + `Deposit` event
-4. Submit auto-confirms by submitter; non-owner submit rejected
-5. Duplicate confirmation rejected, non-owner confirmation rejected, confirming missing tx reverts
-6. Revoke confirmation works; revoking when not confirmed reverts
-7. Execute requires threshold, transfers ETH correctly, second execute reverts
-8. Failing inner call reverts the whole tx — execution flag stays false so it can be retried after funding
+- [hardhat-project/test/SoulboundVisitCard.test.js](hardhat-project/test/SoulboundVisitCard.test.js) — 9 cases (deploy, owner-only mint, tokenURI, one-card-per-wallet, transfer revert, approve revert, burn + re-mint, input validation, baseURI gate)
+- [hardhat-project/test/GameCharacterCollection.test.js](hardhat-project/test/GameCharacterCollection.test.js) — 8 cases (deploy with 10 characters, uri format, owner-only mint, batch mint, input validation, batch transfer, normal approval flow, baseURI gate)
 
 Run:
-
-```bash
+```powershell
 cd hardhat-project
 npm install
 npx hardhat build
-npx hardhat run test/MultiSigWallet.test.js
+npx hardhat run test/SoulboundVisitCard.test.js
+npx hardhat run test/GameCharacterCollection.test.js
 ```
 
 ## Deployment
 
-[hardhat-project/scripts/deployMultiSig.js](hardhat-project/scripts/deployMultiSig.js) — deploys a 2-of-3 wallet. The first owner is the deployer (from `.env` `PRIVATE_KEY`); the other two are taken from `OWNER2` and `OWNER3` env vars.
+Both scripts deploy + perform the required mint/transfer in one go.
 
 ```powershell
-$env:OWNER2="0x..."  # second Metamask account
-$env:OWNER3="0x..."  # third Metamask account
-npx hardhat run scripts/deployMultiSig.js --network sepolia
+cd hardhat-project
+
+# Soulbound visit card: deploy + mint one card to the student
+$env:STUDENT="0xStudentWalletAddress"
+npx hardhat run scripts/deploySoulbound.js --network sepolia
+
+# Game characters: deploy + mintBatch(10) to deployer + batch-transfer 2 to student
+$env:STUDENT="0xStudentWalletAddress"
+npx hardhat run scripts/deployGameCharacters.js --network sepolia
 ```
 
-### Sepolia deployment
+Optional env overrides for the soulbound script: `SOULBOUND_BASE_URI`, `STUDENT_NAME`, `STUDENT_ID`, `COURSE`, `YEAR`. After uploading metadata to IPFS, call `setBaseURI()` to point at the real CID.
 
-- **MultiSigWallet:** `0x7C6756Da87a667136D57f51E28245d18397673d7` — https://sepolia.etherscan.io/address/0x7C6756Da87a667136D57f51E28245d18397673d7
-- **Configuration:** 2-of-3
-- **Owners:**
-  - `0x7f16D4219970f82556Ccb2B76635A0c0EaE600b8` (deployer)
-  - `0xDe3471d70575078d922981e7140D969BB7D7966f`
-  - `0xE1957Dbc6B49A162e1e7CbF4Cb5d8B05584dB450`
+## Sepolia deployment
 
-Deployment log:
+Deployer / contract owner: `0x7f16D4219970f82556Ccb2B76635A0c0EaE600b8`
+Student wallet (recipient): `0xDe3471d70575078d922981e7140D969BB7D7966f`
 
-```
-Deployer / owner1: 0x7f16D4219970f82556Ccb2B76635A0c0EaE600b8
-Owner2          : 0xDe3471d70575078d922981e7140D969BB7D7966f
-Owner3          : 0xE1957Dbc6B49A162e1e7CbF4Cb5d8B05584dB450
-Required        : 2 of 3
+### SoulboundVisitCardERC721
 
-MultiSigWallet deployed to: 0x7C6756Da87a667136D57f51E28245d18397673d7
-On-chain required: 2
-```
+- **Contract:** `0xE1E7a0789551dceb987857Ad28d4eb414BcB914a` — https://sepolia.etherscan.io/address/0xE1E7a0789551dceb987857Ad28d4eb414BcB914a
+- **Mint tx (token #0 → student):** https://sepolia.etherscan.io/tx/0x12ef007953d8015c0fee9a6968fe34c79ecd7f3256666ed790d29aa0c1ed117c
+- **Card metadata:** "Crypto Student", ID `2026001`, course "Blockchain & Cryptography", year `2026`
+
+### GameCharacterCollectionERC1155
+
+- **Contract:** `0xDcDFF0e03fcf5bAb619688B404735474BaAF588E` — https://sepolia.etherscan.io/address/0xDcDFF0e03fcf5bAb619688B404735474BaAF588E
+- **`mintBatch` (10 chars → deployer):** https://sepolia.etherscan.io/tx/0xb464725124e991d8c0404a550ca13e04219fbd50200ec390560817b396ef1a74
+- **`safeBatchTransferFrom` (#1+#2 → student):** https://sepolia.etherscan.io/tx/0x54408921d505adca223fb39d1cfbce7629992019cc94bee28c1a8350ff4d3098
+
+Final distribution:
+
+| ID | Character | Holder |
+|---|---|---|
+| 1 | Red    | student `0xDe34…966f` |
+| 2 | Blue   | student `0xDe34…966f` |
+| 3 | Green  | deployer |
+| 4 | Yellow | deployer |
+| 5 | Purple | deployer |
+| 6 | Black  | deployer |
+| 7 | White  | deployer |
+| 8 | Orange | deployer |
+| 9 | Pink   | deployer |
+| 10 | Gold  | deployer |
 
 ## Security considerations
 
-- **Reentrancy** — `executed = true` is set before the external `call`. A reentrant callback into `executeTransaction(sameId)` reverts with `AlreadyExecuted`.
-- **Failed inner calls** — bubble up via `revert CallFailed` so the tx is not silently marked executed; the same `txId` can be retried after funding/state fixes.
-- **Auth** — every state-changing function except `receive()` is gated by `onlyOwner`; ownership map populated once in the constructor.
-- **Replay across instances** — confirmations are per-wallet (state is in this contract), and `txId` is the array index, so they cannot collide across wallets.
-- **Constructor validation** — rejects empty owners, zero address, duplicate owner, and threshold out of range — these are the classic deploy-time foot-guns.
-- **No selfdestruct, no upgrade hooks, no admin escape hatch.** The owners are the only authority.
+### Soulbound (ERC-721)
 
-### What is intentionally NOT included
+- **Transfer enforcement at `_update`** — single chokepoint that catches `transferFrom`, `safeTransferFrom`, and any internal transfer path
+- **Approval blocking** — without disabled approvals an attacker could approve a contract and transfer "through" it; both `approve` and `setApprovalForAll` revert
+- **Burn allowed, transfer not** — gives holders the right to dispose of their own card without breaking soulbound semantics
+- **`hasCard` resets on burn** — prevents a soft-lock where a student loses the ability to ever be re-issued a card
 
-- Dynamic owner management. To replace an owner, deploy a new wallet and migrate funds — kept the contract simple per the assignment's "optional" note.
-- ERC-20 helpers. `submitTransaction` already accepts arbitrary `data`, so any ERC-20 transfer or contract call is callable through the wallet.
+### Game characters (ERC-1155)
 
-## Why multi-sig matters
+- **Access control via `Ownable`** on `mint`, `mintBatch`, and `setBaseURI` — only the deployer can inflate supply or change metadata pointer
+- **ID validation in mint/mintBatch/uri** — rejects ids outside `1..10`, preventing minting "unknown" tokens that have no metadata
+- **`mintBatch` validates length parity** — defends against silent misalignment between `ids` and `amounts`
+- **No `selfdestruct`, no upgrade hooks, no admin escape hatch** beyond `setBaseURI`
 
-Single-key custody is a single point of failure: one leaked key drains everything. A multi-sig wallet enforces that **N independent keys must agree** before funds move, so an attacker has to compromise multiple operators to cause damage. This is why DAO treasuries, protocol upgrade keys, and large DeFi positions are typically held in 2-of-3, 3-of-5, or larger multi-sigs (Gnosis Safe being the de-facto standard). It also creates a slow path for high-value actions, which gives the team time to detect a compromise before the malicious tx executes.
+## Why this design
+
+ERC-721 and ERC-1155 solve different problems:
+- A **visit card** is identity — one per person, must not be transferable or it stops being identity. Soulbound ERC-721 is the right tool.
+- A **game collection** is fungible-within-id (you can have 5 Red Warriors) and you frequently move many items at once. ERC-1155's per-id balance + batch ops fit naturally.
+
+Combining them in a single contract would muddy events, ABIs, and metadata standards. Keeping them separate (per the assignment note) follows the convention used in real games where identity NFTs and asset collections live in different contracts.

@@ -1,0 +1,11 @@
+{
+  "name": "Green Scout",
+  "description": "A nimble forest scout — extremely fast but lightly armored.",
+  "image": "ipfs://bafyREPLACEME/game-characters/3.png",
+  "attributes": [
+    { "trait_type": "Color", "value": "Green" },
+    { "trait_type": "Speed", "value": 90 },
+    { "trait_type": "Strength", "value": 40 },
+    { "trait_type": "Rarity", "value": "Common" }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "name": "White Paladin",
+  "description": "A holy paladin with balanced offensive and defensive stats.",
+  "image": "ipfs://bafyREPLACEME/game-characters/7.png",
+  "attributes": [
+    { "trait_type": "Color", "value": "White" },
+    { "trait_type": "Speed", "value": 75 },
+    { "trait_type": "Strength", "value": 75 },
+    { "trait_type": "Rarity", "value": "Epic" }
+  ]
+}

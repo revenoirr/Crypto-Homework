@@ -1,0 +1,11 @@
+{
+  "name": "Orange Berserker",
+  "description": "A reckless berserker with high strength and decent speed.",
+  "image": "ipfs://bafyREPLACEME/game-characters/8.png",
+  "attributes": [
+    { "trait_type": "Color", "value": "Orange" },
+    { "trait_type": "Speed", "value": 65 },
+    { "trait_type": "Strength", "value": 80 },
+    { "trait_type": "Rarity", "value": "Rare" }
+  ]
+}

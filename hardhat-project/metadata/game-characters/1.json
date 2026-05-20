@@ -1,0 +1,11 @@
+{
+  "name": "Red Warrior",
+  "description": "A fast and balanced warrior wielding the power of fire.",
+  "image": "ipfs://bafyREPLACEME/game-characters/1.png",
+  "attributes": [
+    { "trait_type": "Color", "value": "Red" },
+    { "trait_type": "Speed", "value": 80 },
+    { "trait_type": "Strength", "value": 50 },
+    { "trait_type": "Rarity", "value": "Rare" }
+  ]
+}

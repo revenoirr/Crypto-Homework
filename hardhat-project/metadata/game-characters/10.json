@@ -1,0 +1,11 @@
+{
+  "name": "Gold Champion",
+  "description": "The legendary golden champion — pinnacle of speed and strength.",
+  "image": "ipfs://bafyREPLACEME/game-characters/10.png",
+  "attributes": [
+    { "trait_type": "Color", "value": "Gold" },
+    { "trait_type": "Speed", "value": 100 },
+    { "trait_type": "Strength", "value": 100 },
+    { "trait_type": "Rarity", "value": "Legendary" }
+  ]
+}

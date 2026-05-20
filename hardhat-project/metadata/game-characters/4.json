@@ -1,0 +1,11 @@
+{
+  "name": "Yellow Archer",
+  "description": "A precise archer balancing speed and strength.",
+  "image": "ipfs://bafyREPLACEME/game-characters/4.png",
+  "attributes": [
+    { "trait_type": "Color", "value": "Yellow" },
+    { "trait_type": "Speed", "value": 70 },
+    { "trait_type": "Strength", "value": 60 },
+    { "trait_type": "Rarity", "value": "Common" }
+  ]
+}

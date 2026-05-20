@@ -1,0 +1,12 @@
+{
+  "name": "Student Visit Card #0",
+  "description": "Soulbound visit card issued to a student of the Blockchain & Cryptography course. This token is non-transferable and represents proof of enrollment.",
+  "image": "ipfs://bafyREPLACEME/visit-card/0.png",
+  "attributes": [
+    { "trait_type": "Student Name", "value": "Crypto Student" },
+    { "trait_type": "Student ID", "value": 2026001 },
+    { "trait_type": "Course", "value": "Blockchain & Cryptography" },
+    { "trait_type": "Year", "value": 2026 },
+    { "trait_type": "Soulbound", "value": "Yes" }
+  ]
+}

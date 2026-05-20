@@ -1,0 +1,11 @@
+{
+  "name": "Purple Sorcerer",
+  "description": "A slow but devastating sorcerer wielding shadow magic.",
+  "image": "ipfs://bafyREPLACEME/game-characters/5.png",
+  "attributes": [
+    { "trait_type": "Color", "value": "Purple" },
+    { "trait_type": "Speed", "value": 50 },
+    { "trait_type": "Strength", "value": 90 },
+    { "trait_type": "Rarity", "value": "Epic" }
+  ]
+}

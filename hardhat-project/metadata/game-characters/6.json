@@ -1,0 +1,11 @@
+{
+  "name": "Black Knight",
+  "description": "An elite legendary knight excelling in both speed and strength.",
+  "image": "ipfs://bafyREPLACEME/game-characters/6.png",
+  "attributes": [
+    { "trait_type": "Color", "value": "Black" },
+    { "trait_type": "Speed", "value": 95 },
+    { "trait_type": "Strength", "value": 95 },
+    { "trait_type": "Rarity", "value": "Legendary" }
+  ]
+}
